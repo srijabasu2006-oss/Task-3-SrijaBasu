@@ -1,26 +1,69 @@
 
 /* ==========================================
-   FINORA - VANILLA JAVASCRIPT
+   FINORA - FRONTEND WITH BACKEND API
    ========================================== */
 
-/* 1. SAMPLE STOCK DATA */
+/* 1. BACKEND CONFIGURATION */
 
-const stocks = [
-    { name: "Reliance Industries", symbol: "RELIANCE", exchange: "NSE", price: 1425.50, change: 1.25, sector: "Energy" },
-    { name: "Tata Consultancy Services", symbol: "TCS", exchange: "NSE", price: 3850.20, change: 0.85, sector: "Information Technology" },
-    { name: "HDFC Bank", symbol: "HDFCBANK", exchange: "NSE", price: 1680.40, change: -0.45, sector: "Banking" },
-    { name: "Infosys", symbol: "INFY", exchange: "NSE", price: 1540.75, change: 1.80, sector: "Information Technology" },
-    { name: "ICICI Bank", symbol: "ICICIBANK", exchange: "NSE", price: 1245.60, change: 0.65, sector: "Banking" },
-    { name: "ITC Limited", symbol: "ITC", exchange: "BSE", price: 435.25, change: -0.35, sector: "FMCG" },
-    { name: "Larsen & Toubro", symbol: "LT", exchange: "NSE", price: 3520.80, change: 1.10, sector: "Infrastructure" },
-    { name: "State Bank of India", symbol: "SBIN", exchange: "BSE", price: 765.30, change: -0.70, sector: "Banking" },
-    { name: "Bharti Airtel", symbol: "BHARTIARTL", exchange: "NSE", price: 1685.25, change: 0.95, sector: "Telecommunications" },
-    { name: "Asian Paints", symbol: "ASIANPAINT", exchange: "BSE", price: 2290.40, change: -0.60, sector: "Consumer Goods" }
-];
+const API_BASE = "http://localhost:5000/api";
+
+const stockDetails = {
+    RELIANCE: {
+        price: 1425.50,
+        change: 1.25,
+        sector: "Energy"
+    },
+    TCS: {
+        price: 3850.20,
+        change: 0.85,
+        sector: "Information Technology"
+    },
+    HDFCBANK: {
+        price: 1680.40,
+        change: -0.45,
+        sector: "Banking"
+    },
+    INFY: {
+        price: 1540.75,
+        change: 1.80,
+        sector: "Information Technology"
+    },
+    ICICIBANK: {
+        price: 1245.60,
+        change: 0.65,
+        sector: "Banking"
+    },
+    ITC: {
+        price: 435.25,
+        change: -0.35,
+        sector: "FMCG"
+    },
+    LT: {
+        price: 3520.80,
+        change: 1.10,
+        sector: "Infrastructure"
+    },
+    SBIN: {
+        price: 765.30,
+        change: -0.70,
+        sector: "Banking"
+    },
+    BHARTIARTL: {
+        price: 1685.25,
+        change: 0.95,
+        sector: "Telecommunications"
+    },
+    ASIANPAINT: {
+        price: 2290.40,
+        change: -0.60,
+        sector: "Consumer Goods"
+    }
+};
 
 
 /* 2. APPLICATION STATE */
 
+let stocks = [];
 let watchlist = [];
 let selectedRange = "1D";
 
@@ -44,14 +87,53 @@ const chartAreaFill = document.getElementById("chartAreaFill");
 /* 4. FORMAT PRICE */
 
 function formatPrice(price) {
-    return price.toLocaleString("en-IN", {
+    return Number(price).toLocaleString("en-IN", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
     });
 }
 
 
-/* 5. CREATE ELEMENTS SAFELY */
+/* 5. API REQUEST HANDLER */
+
+async function apiRequest(url, options = {}) {
+    const response = await fetch(`${API_BASE}${url}`, options);
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+        throw new Error(result.message || "API request failed");
+    }
+
+    return result;
+}
+
+
+/* 6. LOAD STOCKS FROM BACKEND */
+
+async function loadStocks() {
+    const result = await apiRequest("/stocks");
+
+    stocks = result.data.map(stock => ({
+        ...stock,
+        ...stockDetails[stock.symbol]
+    }));
+}
+
+
+/* 7. LOAD WATCHLIST FROM BACKEND */
+
+async function loadWatchlist() {
+    const result = await apiRequest("/watchlist");
+
+    watchlist = result.data.map(stock => ({
+        ...stock,
+        ...stockDetails[stock.symbol]
+    }));
+}
+
+
+/* 8. CREATE ELEMENTS SAFELY */
 
 function createElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -68,7 +150,7 @@ function createElement(tag, className, text) {
 }
 
 
-/* 6. SEARCH STOCKS */
+/* 9. SEARCH STOCKS */
 
 function getFilteredStocks() {
     const query = stockSearch.value.toLowerCase().trim();
@@ -82,7 +164,7 @@ function getFilteredStocks() {
 }
 
 
-/* 7. DISPLAY STOCK TABLE */
+/* 10. DISPLAY STOCK TABLE */
 
 function displayStocks() {
     const filteredStocks = getFilteredStocks();
@@ -96,16 +178,41 @@ function displayStocks() {
         const row = document.createElement("tr");
 
         const companyCell = document.createElement("td");
-        const companyName = createElement("span", "company-name", stock.name);
-        const companySector = createElement("span", "company-sector", stock.sector);
+
+        const companyName = createElement(
+            "span",
+            "company-name",
+            stock.name
+        );
+
+        const companySector = createElement(
+            "span",
+            "company-sector",
+            stock.sector
+        );
 
         companyCell.append(companyName, companySector);
 
-        const symbolCell = createElement("td", "stock-symbol", stock.symbol);
-        const exchangeCell = createElement("td", "", stock.exchange);
-        const priceCell = createElement("td", "", `₹${formatPrice(stock.price)}`);
+        const symbolCell = createElement(
+            "td",
+            "stock-symbol",
+            stock.symbol
+        );
+
+        const exchangeCell = createElement(
+            "td",
+            "",
+            stock.exchange
+        );
+
+        const priceCell = createElement(
+            "td",
+            "",
+            `₹${formatPrice(stock.price)}`
+        );
 
         const changeSign = stock.change >= 0 ? "+" : "";
+
         const changeCell = createElement(
             "td",
             stock.change >= 0 ? "positive" : "negative",
@@ -113,15 +220,20 @@ function displayStocks() {
         );
 
         const actionCell = document.createElement("td");
+
         const addButton = createElement("button", "add-button");
 
         const alreadyAdded = watchlist.some(
-            item => item.symbol === stock.symbol
+            item => item.id === stock.id
         );
 
         addButton.type = "button";
-        addButton.dataset.symbol = stock.symbol;
-        addButton.textContent = alreadyAdded ? "Added ✓" : "+ Watch";
+        addButton.dataset.id = stock.id;
+
+        addButton.textContent = alreadyAdded
+            ? "Added ✓"
+            : "+ Watch";
+
         addButton.disabled = alreadyAdded;
 
         actionCell.appendChild(addButton);
@@ -140,38 +252,44 @@ function displayStocks() {
 }
 
 
-/* 8. SEARCH EVENT */
+/* 11. SEARCH EVENT */
 
 stockSearch.addEventListener("input", displayStocks);
 
 
-/* 9. ADD STOCK TO WATCHLIST */
+/* 12. ADD STOCK THROUGH POST API */
 
-stockTableBody.addEventListener("click", event => {
+stockTableBody.addEventListener("click", async event => {
     const button = event.target.closest(".add-button");
 
     if (!button || button.disabled) return;
 
-    const stock = stocks.find(
-        item => item.symbol === button.dataset.symbol
-    );
+    button.disabled = true;
 
-    if (!stock) return;
+    try {
+        await apiRequest("/watchlist", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                stockId: Number(button.dataset.id)
+            })
+        });
 
-    const alreadyAdded = watchlist.some(
-        item => item.symbol === stock.symbol
-    );
+        await loadWatchlist();
 
-    if (!alreadyAdded) {
-        watchlist.push(stock);
+        displayStocks();
+        displayWatchlist();
+
+    } catch (error) {
+        alert(error.message);
+        button.disabled = false;
     }
-
-    displayStocks();
-    displayWatchlist();
 });
 
 
-/* 10. DISPLAY WATCHLIST */
+/* 13. DISPLAY WATCHLIST */
 
 function displayWatchlist() {
     watchlistGrid.replaceChildren();
@@ -193,6 +311,7 @@ function displayWatchlist() {
         const card = createElement("article", "watch-card");
 
         const name = createElement("h3", "", stock.name);
+
         const details = createElement(
             "p",
             "",
@@ -220,31 +339,48 @@ function displayWatchlist() {
         );
 
         removeButton.type = "button";
-        removeButton.dataset.symbol = stock.symbol;
+        removeButton.dataset.id = stock.id;
 
-        card.append(name, details, price, change, removeButton);
+        card.append(
+            name,
+            details,
+            price,
+            change,
+            removeButton
+        );
+
         watchlistGrid.appendChild(card);
     });
 }
 
 
-/* 11. REMOVE STOCK */
+/* 14. REMOVE STOCK THROUGH DELETE API */
 
-watchlistGrid.addEventListener("click", event => {
+watchlistGrid.addEventListener("click", async event => {
     const button = event.target.closest(".remove-button");
 
     if (!button) return;
 
-    watchlist = watchlist.filter(
-        stock => stock.symbol !== button.dataset.symbol
-    );
+    button.disabled = true;
 
-    displayStocks();
-    displayWatchlist();
+    try {
+        await apiRequest(`/watchlist/${button.dataset.id}`, {
+            method: "DELETE"
+        });
+
+        await loadWatchlist();
+
+        displayStocks();
+        displayWatchlist();
+
+    } catch (error) {
+        alert(error.message);
+        button.disabled = false;
+    }
 });
 
 
-/* 12. CHART SAMPLE DATA */
+/* 15. CHART SAMPLE DATA */
 
 const chartData = {
     "1D": [180, 150, 165, 110, 130, 85, 105, 60, 85, 35, 45],
@@ -254,12 +390,14 @@ const chartData = {
 };
 
 
-/* 13. UPDATE CHART */
+/* 16. UPDATE CHART */
 
 function updateChart(range) {
     selectedRange = range;
 
     const values = chartData[range];
+
+    if (!values || !chartLine || !chartAreaFill) return;
 
     const points = values.map((value, index) => {
         return `${index * 70},${value}`;
@@ -276,12 +414,16 @@ function updateChart(range) {
         const isSelected = button.dataset.range === selectedRange;
 
         button.classList.toggle("active", isSelected);
-        button.setAttribute("aria-pressed", String(isSelected));
+
+        button.setAttribute(
+            "aria-pressed",
+            String(isSelected)
+        );
     });
 }
 
 
-/* 14. CHART FILTER EVENTS */
+/* 17. CHART FILTER EVENTS */
 
 document.querySelectorAll(".time-button").forEach(button => {
     button.addEventListener("click", () => {
@@ -290,18 +432,27 @@ document.querySelectorAll(".time-button").forEach(button => {
 });
 
 
-/* 15. MOBILE NAVIGATION */
+/* 18. MOBILE NAVIGATION */
 
 function closeSidebar() {
     sidebar.classList.remove("open");
+
     menuToggle.setAttribute("aria-expanded", "false");
-    menuToggle.setAttribute("aria-label", "Open navigation");
+
+    menuToggle.setAttribute(
+        "aria-label",
+        "Open navigation"
+    );
 }
 
 menuToggle.addEventListener("click", () => {
     const isOpen = sidebar.classList.toggle("open");
 
-    menuToggle.setAttribute("aria-expanded", String(isOpen));
+    menuToggle.setAttribute(
+        "aria-expanded",
+        String(isOpen)
+    );
+
     menuToggle.setAttribute(
         "aria-label",
         isOpen ? "Close navigation" : "Open navigation"
@@ -315,6 +466,7 @@ document.querySelectorAll(".nav-link").forEach(link => {
         });
 
         link.classList.add("active");
+
         closeSidebar();
     });
 });
@@ -326,30 +478,50 @@ document.addEventListener("keydown", event => {
 });
 
 
-/* 16. PAUSE / RESUME BACKGROUND MOTION */
+/* 19. PAUSE / RESUME BACKGROUND MOTION */
 
 motionButton.addEventListener("click", () => {
     const paused = document.body.classList.toggle("motion-paused");
 
-    motionButton.setAttribute("aria-pressed", String(paused));
+    motionButton.setAttribute(
+        "aria-pressed",
+        String(paused)
+    );
 
     motionButton.setAttribute(
         "aria-label",
-        paused ? "Resume background animation" : "Pause background animation"
+        paused
+            ? "Resume background animation"
+            : "Pause background animation"
     );
 
     motionButton.textContent = paused ? "▶" : "◌";
 });
 
 
-/* 17. INITIALIZE WEBSITE */
+/* 20. INITIALIZE FINORA */
 
-function initializeFinora() {
-    displayStocks();
-    displayWatchlist();
-    updateChart("1D");
+async function initializeFinora() {
+    try {
+        await loadStocks();
+        await loadWatchlist();
 
-    console.log("FINORA frontend initialized.");
+        displayStocks();
+        displayWatchlist();
+
+        updateChart("1D");
+
+        console.log(
+            "FINORA connected to backend successfully."
+        );
+
+    } catch (error) {
+        console.error("FINORA API error:", error);
+
+        alert(
+            "Unable to connect to FINORA API. Please start the backend."
+        );
+    }
 }
 
 initializeFinora();
